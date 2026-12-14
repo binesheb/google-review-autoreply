@@ -87,8 +87,19 @@ Safe documentation-only changes are allowed. Production, credentials, personal d
 
 | ID | Severity | Finding | Evidence | Status | Tracking |
 |---|---|---|---|---|---|
-| REVIEW-SEC-001 | P1 | Login abuse throttling, server-side session revocation, and minimal public health output | \`app/api/auth.py\` has no visible login rate limiter; \`app/security.py\` uses stateless 8-hour signed sessions without server-side revocation; \`app/api/health.py\` publicly returns integration flags, model and environment details. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/10 |
+| REVIEW-SEC-001 | P1 | Login abuse throttling, server-side session revocation, and minimal public health output | `app/api/auth.py` has no visible login rate limiter; `app/security.py` uses stateless 8-hour signed sessions without server-side revocation; `app/api/health.py` publicly returns integration flags, model and environment details. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/10 |
 
 ### Release gate
 
 Before enabling unattended publishing or connecting production review sources, implement and verify the linked controls with login abuse, session revocation, logout, and health-disclosure tests. Preserve the deterministic safety gate and default-paused automation.
+
+
+## Additional evidence-based security finding — 2026-12-14
+
+| ID | Severity | Finding | Evidence | Status | Tracking |
+|---|---|---|---|---|---|
+| REVIEW-SEC-002 | P1 | API exposure and privileged installer source integrity | \`docker-compose.yml\` publishes API port 8000 on all host interfaces by default; \`install.sh\` defaults privileged installation to mutable \`main\`, although an immutable SHA override exists. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/11 |
+
+### Additional release gate
+
+The API must be reachable only through the approved private/reverse-proxy path, and privileged installation must use an immutable, integrity-verified release reference. Validate the actual production firewall and proxy configuration before closure.
