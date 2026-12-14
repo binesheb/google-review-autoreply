@@ -1,6 +1,6 @@
 # google-review-autoreply — Implementation Roadmap
 
-**Canonical roadmap** · Baseline date: 2026-12-14 · State: **NOT ASSESSED**
+**Canonical roadmap** · Baseline date: 2026-12-14 · State: **IN PROGRESS — security findings identified**
 
 Repository: `binesheb/google-review-autoreply`. Confirm project purpose, users, supported platforms, data sensitivity, integrations, constraints and lifecycle from committed evidence; do not invent scope or mark untested work complete.
 
@@ -81,3 +81,14 @@ Safe documentation-only changes are allowed. Production, credentials, personal d
 | Date | Result |
 |---|---|
 | 2026-12-14 | Standard roadmap baseline created; project-specific state remains NOT ASSESSED pending evidence-based review |
+
+
+## Evidence-based security finding — 2026-12-14
+
+| ID | Severity | Finding | Evidence | Status | Tracking |
+|---|---|---|---|---|---|
+| REVIEW-SEC-001 | P1 | Login abuse throttling, server-side session revocation, and minimal public health output | \`app/api/auth.py\` has no visible login rate limiter; \`app/security.py\` uses stateless 8-hour signed sessions without server-side revocation; \`app/api/health.py\` publicly returns integration flags, model and environment details. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/10 |
+
+### Release gate
+
+Before enabling unattended publishing or connecting production review sources, implement and verify the linked controls with login abuse, session revocation, logout, and health-disclosure tests. Preserve the deterministic safety gate and default-paused automation.
