@@ -98,7 +98,7 @@ Before enabling unattended publishing or connecting production review sources, i
 
 | ID | Severity | Finding | Evidence | Status | Tracking |
 |---|---|---|---|---|---|
-| REVIEW-SEC-002 | P1 | API exposure and privileged installer source integrity | \`docker-compose.yml\` publishes API port 8000 on all host interfaces by default; \`install.sh\` defaults privileged installation to mutable \`main\`, although an immutable SHA override exists. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/11 |
+| REVIEW-SEC-002 | P1 | API exposure and privileged installer source integrity | `docker-compose.yml` publishes API port 8000 on all host interfaces by default; `install.sh` defaults privileged installation to mutable `main`, although an immutable SHA override exists. | OPEN — no fix claimed | https://github.com/binesheb/google-review-autoreply/issues/11 |
 
 ### Additional release gate
 
