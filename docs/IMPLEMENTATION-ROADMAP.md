@@ -103,3 +103,36 @@ Before enabling unattended publishing or connecting production review sources, i
 ### Additional release gate
 
 The API must be reachable only through the approved private/reverse-proxy path, and privileged installation must use an immutable, integrity-verified release reference. Validate the actual production firewall and proxy configuration before closure.
+
+
+## Source-level security findings — 2026-12-14
+
+### GRA-SEC-001 — Medium — login endpoint has no application rate limiting
+- **Status:** OPEN
+- **Confidence:** High
+- **Evidence:** `app/api/auth.py` login handler (around line 27) verifies credentials and returns 401 on failure; no throttling, lockout, progressive delay or abuse-control dependency is applied in this handler. `tests/test_security.py` covers password/session round trips but no brute-force throttling.
+- **Impact / assets:** Admin account is exposed to password-guessing and credential-stuffing attempts if the API is reachable.
+- **Mapping:** CWE-307; OWASP ASVS 5.0 V2 Authentication.
+- **Remediation:** Add shared, distributed rate limiting keyed by account and source with safe proxy/IP handling, progressive backoff and monitoring; do not permanently lock accounts in a denial-of-service-prone way.
+- **Verification:** automated repeated-failure tests enforce thresholds across workers/restarts; legitimate recovery remains possible; events are audited without logging passwords.
+
+### GRA-SEC-002 — Medium — signed admin sessions are not individually revocable server-side
+- **Status:** OPEN
+- **Confidence:** High
+- **Evidence:** `app/security.py` creates a signed session containing only the username (around line 35); `read_session` validates signature and an eight-hour maximum age. `app/api/auth.py` logout deletes the browser cookie but does not revoke the token server-side.
+- **Impact / assets:** A copied/stolen session token remains usable until expiry or signing-key rotation, even after the user logs out.
+- **Mapping:** CWE-613; OWASP ASVS 5.0 V3 Session Management.
+- **Remediation:** Add a server-side session identifier/version or revocation registry, rotate session identifiers on authentication, invalidate on logout/password change/privilege changes, and provide an administrative revoke-all control.
+- **Verification:** copied token fails immediately after logout/revocation; concurrent session tests and expiry tests pass; session IDs are not exposed in logs or UI.
+
+### GRA-SEC-003 — Medium — password hashing work factor needs policy review
+- **Status:** OPEN
+- **Confidence:** High
+- **Evidence:** `app/security.py` uses PBKDF2-HMAC-SHA256 with 210,000 iterations (around line 14). The repository does not document a risk-based rationale or migration policy for this work factor.
+- **Impact / assets:** If the admin password database is disclosed, lower offline guessing cost increases risk compared with current password-hashing guidance.
+- **Mapping:** CWE-916; OWASP Password Storage Cheat Sheet.
+- **Remediation:** Re-evaluate against current OWASP guidance and target hardware; use a reviewed adaptive password hash or an approved PBKDF2 work factor; version hashes and rehash on successful login.
+- **Verification:** benchmark on deployment hardware; tests verify legacy hash migration and constant-time comparison; no plaintext credentials are stored.
+
+## Review scope update
+Inspected `app/security.py`, auth/admin/settings/review/case routers, configuration, Compose and CI. Protected routers inspected use `require_admin`; this is positive evidence, not proof that every route is protected. No application tests were executed and no live deployment was tested.
