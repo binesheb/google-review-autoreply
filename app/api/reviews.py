@@ -10,7 +10,7 @@ from app.ai.service import ResponseService
 from app.core.config import settings
 from app.db import get_db
 from app.google.client import GoogleBusinessProfileClient
-from app.models import Approval, AuditLog, Location, OwnerReply, Review, ReviewVersion
+from app.models import AIDraft, Approval, AuditLog, Location, OwnerReply, Review, ReviewVersion
 from app.security import require_admin
 
 router = APIRouter(prefix="/api/reviews", tags=["reviews"])
