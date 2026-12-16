@@ -156,3 +156,17 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 - **Existing finding GRA-SEC-003:** PBKDF2-HMAC-SHA256 uses 210,000 iterations; keep OPEN pending documented policy/benchmark and migration decision, not a claim that the hash is broken.
 - **Deployment:** Compose publishes the API as `${APP_PORT:-8000}:8000` without explicit loopback binding. Actual exposure depends on host firewall/reverse proxy and remains NOT ASSESSED.
 - **Verification boundary:** no tests, build, SCA, secret scan, live Google API call, production deployment or database restore was run in this cycle. No finding is VERIFIED.
+
+
+## Security remediation — 2026-12-16
+
+### GRA-SEC-004 — Draft-bound approval integrity
+- **Implementation status:** FIXED — CI verification pending.
+- Added `approvals.response_digest` (nullable for legacy records; legacy approvals fail closed).
+- Approval now records the exact draft ID and SHA-256 digest of the approved response.
+- Publishing now requires an approval for the current latest draft and an exact digest match. Approval of an earlier draft cannot authorize a later draft.
+- Publication audit detail records the published draft ID, response digest and authorization mode.
+- Added regression tests for stale approval, post-approval content tampering and successful exact-draft publication.
+- Added Alembic migration `0002_approval_response_digest`; downgrade removes only the new column.
+- **Verification:** GitHub Actions run for the branch is the release gate. Do not mark VERIFIED until all jobs pass.
+- **Residual risk:** Concurrent mutation/publish serialization and live PostgreSQL migration execution still require dedicated integration verification. No live Google publication was performed.
