@@ -136,3 +136,23 @@ The API must be reachable only through the approved private/reverse-proxy path, 
 
 ## Review scope update
 Inspected `app/security.py`, auth/admin/settings/review/case routers, configuration, Compose and CI. Protected routers inspected use `require_admin`; this is positive evidence, not proof that every route is protected. No application tests were executed and no live deployment was tested.
+
+## Source reassessment — 2026-12-16
+
+### GRA-SEC-004 — High — approval is not bound to the exact draft being published
+- **Status:** OPEN
+- **Confidence:** High
+- **Evidence:** `app/api/reviews.py`, `approve()` records an `Approval` with both `review_id` and the current `latest.id` as `draft_id`. In `publish()`, the approval lookup filters only by `review_id` and `action == "approve"`; it does not require `Approval.draft_id == latest.id`. The subsequent publisher sends `latest.response_text`.
+- **Impact / assets:** An approval for an earlier draft of a review can satisfy the publish gate for a newer draft. This can cause an edited or regenerated response that was never approved to be published to Google Business Profile. Affected assets include customer-facing public replies, review workflow integrity and the approval audit trail.
+- **Mapping:** CWE-862 (Missing Authorization), CWE-863 (Incorrect Authorization), OWASP ASVS 5.0.0 V8 (Data Protection) and V14 (Configuration) only where relevant; primary control is transaction/action-level authorization and approval integrity.
+- **Remediation:** Require the approval record to reference the exact current draft ID and an immutable digest of the response text; reject if the draft changed after approval. Make approval single-use or explicitly define repeat-publication semantics. Record the approved draft ID/digest in the publish audit event. Consider a transactional state transition to prevent races between approval and publication.
+- **Verification:** Integration test: approve draft A, create draft B for the same review, then attempt publish; it must return 403/409 and make no Google API call. Approve draft B and verify only B's exact response digest is sent. Add a concurrent edit/publish test and verify the audit record identifies the published draft/digest.
+- **Residual risk:** Until fixed, stale approval can authorize publication of changed customer-facing content. No live Google publication was attempted.
+
+### Reassessment notes
+- **Positive control:** inspected protected review, admin, case, settings and Google routers use `require_admin` dependencies. This is source evidence for the inspected routes, not proof of complete runtime protection.
+- **Existing finding GRA-SEC-001:** login handler still has no visible rate limiter in `app/api/auth.py`; OPEN.
+- **Existing finding GRA-SEC-002:** signed eight-hour session has no server-side per-session revocation; logout deletes the cookie only; OPEN.
+- **Existing finding GRA-SEC-003:** PBKDF2-HMAC-SHA256 uses 210,000 iterations; keep OPEN pending documented policy/benchmark and migration decision, not a claim that the hash is broken.
+- **Deployment:** Compose publishes the API as `${APP_PORT:-8000}:8000` without explicit loopback binding. Actual exposure depends on host firewall/reverse proxy and remains NOT ASSESSED.
+- **Verification boundary:** no tests, build, SCA, secret scan, live Google API call, production deployment or database restore was run in this cycle. No finding is VERIFIED.
