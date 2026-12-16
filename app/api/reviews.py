@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,7 +10,7 @@ from app.ai.service import ResponseService
 from app.core.config import settings
 from app.db import get_db
 from app.google.client import GoogleBusinessProfileClient
-from app.models import Approval, AuditLog, Location, OwnerReply, Review, ReviewVersion
+from app.models import AIDraft, Approval, AuditLog, Location, OwnerReply, Review, ReviewVersion
 from app.security import require_admin
 
 router = APIRouter(prefix="/api/reviews", tags=["reviews"])
@@ -169,7 +170,11 @@ def approve(
     actor: str = Depends(require_admin),
 ):
     review = _get_review(db, review_id)
-    latest = review.drafts[-1] if review.drafts else None
+    latest = db.scalar(
+        select(AIDraft)
+        .where(AIDraft.review_id == review.id)
+        .order_by(AIDraft.created_at.desc(), AIDraft.id.desc())
+    )
     if not latest:
         raise HTTPException(409, "No AI draft exists")
     if not latest.safety_passed:
@@ -181,6 +186,7 @@ def approve(
             action="approve",
             actor=actor,
             comment=payload.comment,
+            response_digest=hashlib.sha256(latest.response_text.encode("utf-8")).hexdigest(),
         )
     )
     review.status = "approved"
@@ -190,11 +196,11 @@ def approve(
             actor=actor,
             target_type="review",
             target_id=str(review.id),
-            detail=payload.comment,
+            detail=f"draft_id={latest.id};response_sha256={hashlib.sha256(latest.response_text.encode('utf-8')).hexdigest()};comment={payload.comment}",
         )
     )
     db.commit()
-    return {"status": "approved", "review_id": review.id}
+    return {"status": "approved", "review_id": review.id, "draft_id": latest.id}
 
 
 @router.post("/{review_id}/publish")
@@ -209,18 +215,29 @@ def publish(
         raise HTTPException(503, "Google publishing is not configured")
     if review.has_owner_reply:
         raise HTTPException(409, "Review already has an owner reply")
-    latest = review.drafts[-1] if review.drafts else None
+    latest = db.scalar(
+        select(AIDraft)
+        .where(AIDraft.review_id == review.id)
+        .order_by(AIDraft.created_at.desc(), AIDraft.id.desc())
+    )
     if not latest or not latest.safety_passed:
         raise HTTPException(409, "No safe draft available")
     approved = db.scalar(
         select(Approval)
-        .where(Approval.review_id == review.id, Approval.action == "approve")
+        .where(
+            Approval.review_id == review.id,
+            Approval.draft_id == latest.id,
+            Approval.action == "approve",
+        )
         .order_by(Approval.created_at.desc())
     )
-    if not approved and not (
+    digest = hashlib.sha256(latest.response_text.encode("utf-8")).hexdigest()
+    manually_approved = bool(approved and approved.response_digest == digest)
+    auto_authorized = (
         settings.auto_publish_enabled and latest.auto_eligible and not settings.automation_paused
-    ):
-        raise HTTPException(403, "Approval is required before publishing")
+    )
+    if not manually_approved and not auto_authorized:
+        raise HTTPException(403, "A current approval for this exact draft is required")
     result = GoogleBusinessProfileClient(settings.google_access_token).update_reply(
         review.source_name, latest.response_text
     )
@@ -233,8 +250,8 @@ def publish(
             actor=actor,
             target_type="review",
             target_id=str(review.id),
-            detail=payload.comment,
+            detail=f"draft_id={latest.id};response_sha256={digest};authorization={'manual' if manually_approved else 'auto'};comment={payload.comment}",
         )
     )
     db.commit()
-    return {"status": "published", "google": result}
+    return {"status": "published", "google": result, "draft_id": latest.id}

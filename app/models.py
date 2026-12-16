@@ -110,6 +110,7 @@ class Approval(Base):
     action: Mapped[str] = mapped_column(String(40))
     actor: Mapped[str] = mapped_column(String(255), default="system")
     comment: Mapped[str] = mapped_column(Text, default="")
+    response_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
