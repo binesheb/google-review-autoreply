@@ -161,12 +161,17 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 ## Security remediation — 2026-12-16
 
 ### GRA-SEC-004 — Draft-bound approval integrity
-- **Implementation status:** FIXED — CI verification pending.
+- **Implementation status:** VERIFIED — GitHub Actions CI run `49758444118` passed on commit `43e18b0965399783b42d288d8b1a57f361cae21e` (2026-12-16).
 - Added `approvals.response_digest` (nullable for legacy records; legacy approvals fail closed).
 - Approval now records the exact draft ID and SHA-256 digest of the approved response.
 - Publishing now requires an approval for the current latest draft and an exact digest match. Approval of an earlier draft cannot authorize a later draft.
 - Publication audit detail records the published draft ID, response digest and authorization mode.
 - Added regression tests for stale approval, post-approval content tampering and successful exact-draft publication.
 - Added Alembic migration `0002_approval_response_digest`; downgrade removes only the new column.
-- **Verification:** GitHub Actions run for the branch is the release gate. Do not mark VERIFIED until all jobs pass.
+- **Verification evidence:** 14 tests passed; Ruff formatting and lint passed; Python module validation, shell-script validation, Compose validation and production Docker image build all passed in CI. Regression tests prove stale-draft approval and post-approval text tampering are rejected without calling Google; exact approved content publishes successfully against a mocked Google client.
 - **Residual risk:** Concurrent mutation/publish serialization and live PostgreSQL migration execution still require dedicated integration verification. No live Google publication was performed.
+
+
+### Verification boundary
+
+The CI result verifies the code path and SQLite-backed regression suite only. A live PostgreSQL migration/rollback rehearsal, concurrent publish/edit test, and live Google Business Profile integration test remain outstanding. This fix does not close the separate authentication/session, health-disclosure, or deployment-exposure findings.
