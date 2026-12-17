@@ -156,3 +156,20 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 - **Existing finding GRA-SEC-003:** PBKDF2-HMAC-SHA256 uses 210,000 iterations; keep OPEN pending documented policy/benchmark and migration decision, not a claim that the hash is broken.
 - **Deployment:** Compose publishes the API as `${APP_PORT:-8000}:8000` without explicit loopback binding. Actual exposure depends on host firewall/reverse proxy and remains NOT ASSESSED.
 - **Verification boundary:** no tests, build, SCA, secret scan, live Google API call, production deployment or database restore was run in this cycle. No finding is VERIFIED.
+
+
+## Fresh source recheck — 2026-12-18
+
+### GRA-SEC-004 — High — stale approval can authorize a different response draft
+
+- **Status:** OPEN — directly re-confirmed; no application fix or test execution in this audit.
+- **Confidence:** High.
+- **Current evidence:**
+  - `app/api/reviews.py` blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`: `approve()` associates the approval with the current latest draft ID. `publish()` obtains the latest draft, then queries an approval using only review ID and action; the query does not constrain `Approval.draft_id` to the latest draft ID. It then sends the latest draft's response text to Google Business Profile.
+  - `app/review/workflow.py` blob `a59eed64697b0e0d2bb443fcef3243ca723818bd`: the workflow-level approval also stores a draft ID, while publication authorization must be checked against the exact draft being published.
+  - `tests/test_review_workflow.py` blob `8a01d7054f5d8d8cec94bd9740411c4715ca30c3`: current tests cover edit invalidating safety and basic approval, but the retrieved file does not contain the required approve-draft-A / create-draft-B / publish-B negative regression test.
+- **Impact:** An approval for an older response can potentially authorize publication of a later changed response for the same review. This affects public customer-facing replies and approval/audit integrity.
+- **Mapping:** CWE-862, CWE-863; NIST SSDF PW.8; transaction/action-level authorization integrity. ASVS 5.0.0 mapping should be selected at the requirement level for authorization and data integrity rather than claiming a whole chapter is satisfied.
+- **Remediation:** Bind approval to both the exact draft ID and immutable response digest; re-check both inside the publish transaction immediately before external publication; define single-use approval semantics; persist the published draft ID/digest in the audit event; handle concurrent edit/publish races.
+- **Verification:** Approve draft A, create draft B, attempt publish and assert 403/409 with no Google API call; approve B and assert only B's exact digest is sent; add concurrent edit/publish test; verify audit row records the published draft ID and digest.
+- **Residual risk:** OPEN until code is changed and integration tests demonstrate that stale approval cannot authorize a changed response. No Google publication was attempted.
