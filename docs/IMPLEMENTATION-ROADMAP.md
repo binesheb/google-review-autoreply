@@ -192,3 +192,18 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 - **Required remediation:** bind approval to immutable draft ID and preferably a canonical response-content digest; publication must compare both against the exact payload about to be sent. Invalidate approvals whenever draft content changes and enforce checks transactionally.
 - **Verification:** approve draft A, create/edit draft B, attempt publication and assert rejection before any Google API call; approve B and assert only B's exact content/digest is published; test concurrent draft/approval changes and audit the approved ID/digest.
 - **Residual risk:** no code change, test run, Google API call or live publication was performed. No finding is VERIFIED.
+
+
+## Fresh source reassessment — 2026-12-18
+
+### GRA-SEC-004 — High — publication approval is not bound to the exact draft
+
+- **Status:** OPEN.
+- **Confidence:** High for the inspected code path.
+- **Current source:** `app/api/reviews.py`, blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`.
+- **Evidence:** `app/api/reviews.py:165` `def approve(`; `app/api/reviews.py:178` `Approval(`; `app/api/reviews.py:180` `draft_id=latest.id,`; `app/api/reviews.py:201` `def publish(`; `app/api/reviews.py:216` `select(Approval)`; `app/api/reviews.py:217` `.where(Approval.review_id == review.id, Approval.action == "approve")`; `app/api/reviews.py:225` `review.source_name, latest.response_text`; `app/api/reviews.py:229` `db.add(OwnerReply(review_id=review.id, response_text=latest.response_text, actor=actor))`. Approval stores the latest draft ID, but publication selects an approval by review ID/action and publishes the latest draft response. The publication lookup does not constrain the approval to the draft ID being published.
+- **Test review:** `tests/test_review_workflow.py`, blob `8a01d7054f5d8d8cec94bd9740411c4715ca30c3`; no draft-A-approved/draft-B-published rejection test was found in the inspected test file.
+- **Impact:** An approval for an earlier response may authorize a later, changed response for the same review.
+- **Remediation:** Bind publication authorization to the exact draft ID and immutable response content (for example, a stored content digest); fail closed when the approved draft does not match. Keep auto-publish as a separately explicit policy path.
+- **Verification:** Approve A, create B, attempt to publish B and assert rejection before any Google API call; approve B and assert only B's exact content can be published. Include concurrent draft/approval mutation tests. Record passing test evidence, reviewer and date before changing status.
+- **Residual risk:** Live Google API behavior and concurrent production requests were not tested.
