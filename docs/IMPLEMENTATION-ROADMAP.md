@@ -239,3 +239,10 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - **Remediation:** bind publication authorization to the exact draft ID (and preferably immutable content/version digest); define how auto-publish eligibility interacts with manual approval; make approval invalidation explicit on draft edits/regeneration; preserve an auditable actor and decision.
 - **Verification:** approve draft A, create draft B, attempt publish B and assert rejection before the Google client is called; approve B and assert only B's exact content is published; add regression coverage for concurrent/regenerated drafts and auto-publish policy.
 - **Residual risk:** no code was changed and no tests or Google API calls were run. Finding remains OPEN.
+
+## Audit evidence refresh — 2026-12-19
+
+- Current default-branch `app/api/reviews.py` blob: `fcf2afe30ff0333acac4a548ac6fd8603d44990a`.
+- The approval handler stores the latest draft ID in an Approval record. The publication handler queries the latest approval by review ID and action, but does not compare `approved.draft_id` with `latest.id` before calling the Google Business Profile API.
+- Required regression remains: approve draft A, create draft B, verify publishing B is rejected before any Google API request; then approve B and publish B only.
+- Static inspection only; no tests or Google API calls were executed. Keep the finding OPEN.
