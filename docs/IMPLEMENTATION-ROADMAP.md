@@ -184,3 +184,11 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 - **Remediation:** Bind publication authorization to the exact current draft ID and preferably a canonical content digest; invalidate approval when the response changes or is regenerated; perform the authorization check atomically with publication state transitions.
 - **Verification:** Approve A, generate B, attempt publish, assert rejection and zero Google API calls; approve B, assert only B's exact digest is publishable; test concurrent draft/approval changes and auto-publish policy separately.
 - **Residual risk:** No live Google Business Profile call, concurrency test or production deployment was exercised in this review.
+
+## Evidence refresh — 2026-12-18 13:24 IST
+
+- **GRA-SEC-004 remains OPEN — High.** Fresh default-branch retrieval of `app/api/reviews.py`, blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`. Approval handler begins at line 165; publication handler begins at line 201; publication selects the latest draft at line 172; the approval query begins at line 216; and filters by review ID/action at line 217 without requiring `approved.draft_id` to equal the selected draft ID.
+- **Impact:** approval of an earlier draft may remain eligible after a newer response is created, permitting publication of content that was not the exact content approved.
+- **Required remediation:** bind approval to immutable draft ID and preferably a canonical response-content digest; publication must compare both against the exact payload about to be sent. Invalidate approvals whenever draft content changes and enforce checks transactionally.
+- **Verification:** approve draft A, create/edit draft B, attempt publication and assert rejection before any Google API call; approve B and assert only B's exact content/digest is published; test concurrent draft/approval changes and audit the approved ID/digest.
+- **Residual risk:** no code change, test run, Google API call or live publication was performed. No finding is VERIFIED.
