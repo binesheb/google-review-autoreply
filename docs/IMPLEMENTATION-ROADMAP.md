@@ -173,3 +173,14 @@ Inspected `app/security.py`, auth/admin/settings/review/case routers, configurat
 - **Remediation:** Bind approval to both the exact draft ID and immutable response digest; re-check both inside the publish transaction immediately before external publication; define single-use approval semantics; persist the published draft ID/digest in the audit event; handle concurrent edit/publish races.
 - **Verification:** Approve draft A, create draft B, attempt publish and assert 403/409 with no Google API call; approve B and assert only B's exact digest is sent; add concurrent edit/publish test; verify audit row records the published draft ID and digest.
 - **Residual risk:** OPEN until code is changed and integration tests demonstrate that stale approval cannot authorize a changed response. No Google publication was attempted.
+
+
+## GRA-SEC-004 — Approval must be bound to the exact draft — evidence recheck 2026-12-18
+
+- **Status:** OPEN.
+- **Confidence:** High for the current source path; runtime publication was not invoked.
+- **Evidence:** `app/api/reviews.py` (blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`) approves the latest draft and stores its `draft_id` in an `Approval` record. Its publish handler then queries the latest approval using only `review_id` and `action == "approve"`, without requiring `approved.draft_id == latest.id`, before publishing `latest.response_text`. `app/review/workflow.py` (blob `a59eed64697b0e0d2bb443fcef3243ca723818bd`) likewise records draft IDs for approval. `tests/test_review_workflow.py` (blob `8a01d7054f5d8d8cec94bd9740411c4715ca30c3`) contains workflow safety tests but no test proving approval of draft A cannot authorize changed draft B.
+- **Impact:** A prior approval can remain usable after a newer draft is generated, potentially publishing unreviewed response content.
+- **Remediation:** Bind publication authorization to the exact current draft ID and preferably a canonical content digest; invalidate approval when the response changes or is regenerated; perform the authorization check atomically with publication state transitions.
+- **Verification:** Approve A, generate B, attempt publish, assert rejection and zero Google API calls; approve B, assert only B's exact digest is publishable; test concurrent draft/approval changes and auto-publish policy separately.
+- **Residual risk:** No live Google Business Profile call, concurrency test or production deployment was exercised in this review.
