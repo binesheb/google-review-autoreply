@@ -229,3 +229,13 @@ Define health checks, structured logs, metrics, error/latency or device-health s
 ### Security and release gates
 
 Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, select and document a proportionate OWASP ASVS 5.0.0 verification level and map applicable versioned requirements; classify weaknesses with CWE and use OWASP Top 10/Cheat Sheets. For other project types, use relevant CIS and platform/vendor hardening guidance. Review least-privilege CI, protected reviews, reproducible builds, unit/integration tests, SAST, SCA, secret scanning, license review, IaC/container scanning where applicable, SBOM, signed/provenanced artifacts where feasible, deployment/rollback and backup-restore evidence for stateful systems. Apply SLSA v1.2 and OpenSSF Scorecard practices proportionately. A checklist is not certification. Status remains NOT ASSESSED until test output, evidence reference, reviewer and date are recorded.
+
+
+## Fresh approval-integrity source recheck — 2026-12-18 19:24 IST
+
+- **GRA-SEC-004 — High — OPEN; confidence: High.** Current `app/api/reviews.py` (blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`) approves the latest draft by recording `draft_id=latest.id`. The publication handler selects the latest draft and retrieves the latest approval by review ID and action, but does not require `approved.draft_id == latest.id` before publishing `latest.response_text`.
+- The current `tests/test_review_workflow.py` (blob `8a01d7054f5d8d8cec94bd9740411c4715ca30c3`) tests editing, approval recording and safety rejection, but does not establish the negative approval-A/create-B/publish-B case.
+- **Impact/assets:** Google Business Profile owner-reply publication, review approval integrity and audit trail. A prior approval can potentially authorize a later changed draft for the same review; this source-level condition has not been exercised in a live Google integration.
+- **Remediation:** bind publication authorization to the exact draft ID (and preferably immutable content/version digest); define how auto-publish eligibility interacts with manual approval; make approval invalidation explicit on draft edits/regeneration; preserve an auditable actor and decision.
+- **Verification:** approve draft A, create draft B, attempt publish B and assert rejection before the Google client is called; approve B and assert only B's exact content is published; add regression coverage for concurrent/regenerated drafts and auto-publish policy.
+- **Residual risk:** no code was changed and no tests or Google API calls were run. Finding remains OPEN.
