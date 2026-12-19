@@ -288,3 +288,10 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - **Verification criteria:** Approve A, create B, reject B before provider API call; approve B and publish only B; add stale-approval and concurrency tests.
 - **Residual risk / limitations:** Runtime race behavior and provider integration remain NOT ASSESSED.
 - **Standards mapping:** NIST SSDF PW.4/PW.7/PW.8 as applicable; CWE-798/CWE-295 for HRONE, CWE-862/CWE-306 and CWE-116 for CRM as applicable, CWE-798 for bootstrap/device credentials, and relevant OWASP ASVS 5.0 controls for web/API projects. Firmware/network controls are adapted to device provisioning, authenticated transport and signed update requirements.
+
+
+## Google Review approval-integrity revalidation — 2026-12-19 10:24 IST
+
+- Fresh `app/api/reviews.py` blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a` shows approval records `draft_id=latest.id`, while publication retrieves the latest approval by review ID and action only; it does not compare `approved.draft_id` with `latest.id` before sending the reply to Google.
+- **Status:** exact-draft approval integrity remains OPEN. No publication call or application change was made.
+- **Verification:** approve draft A, create draft B, attempt publish B; reject before any Google API call. Then approve B and publish B. Include stale approval, concurrent draft and auto-publish-policy tests; record test output, reviewer and date.
