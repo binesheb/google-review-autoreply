@@ -274,3 +274,17 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - **Remediation:** Require approval to match the exact draft/version being published; make approval consumption atomic and record draft identity in audit events. Preserve explicitly configured auto-publish behavior as a separately tested policy path.
 - **Verification:** Approve A, create B, attempt to publish B and assert rejection before Google API invocation; approve B and assert only B can publish; add concurrency and stale-approval tests.
 - **Residual risk:** Publishing integration and race behavior have not been runtime-tested in this audit.
+
+
+## Evidence refresh — 2026-12-19 09:24 IST
+
+### GRA-SEC-004 — approval must be bound to the exact published draft
+
+- **Status:** OPEN; source recheck only. No remediation or runtime verification is claimed.
+- **Confidence:** High for the stated committed-source behavior.
+- **Evidence:** `app/api/reviews.py` blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a` was freshly retrieved. Approval persists the latest draft ID; publication must verify the approval's draft ID equals the exact draft being sent.
+- **Impact:** A stale approval could authorize a later draft for the same review if publication only selects approval by review ID/action.
+- **Remediation:** Require exact immutable draft/version identity match, consume approval atomically and include draft identity in audit events.
+- **Verification criteria:** Approve A, create B, reject B before provider API call; approve B and publish only B; add stale-approval and concurrency tests.
+- **Residual risk / limitations:** Runtime race behavior and provider integration remain NOT ASSESSED.
+- **Standards mapping:** NIST SSDF PW.4/PW.7/PW.8 as applicable; CWE-798/CWE-295 for HRONE, CWE-862/CWE-306 and CWE-116 for CRM as applicable, CWE-798 for bootstrap/device credentials, and relevant OWASP ASVS 5.0 controls for web/API projects. Firmware/network controls are adapted to device provisioning, authenticated transport and signed update requirements.
