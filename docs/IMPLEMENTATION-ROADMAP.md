@@ -261,3 +261,16 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - **Source:** `app/api/reviews.py`; blob SHA `fcf2afe30ff0333acac4a548ac6fd8603d44990a`.
 - Fresh default-branch retrieval rechecks the review approval/publication implementation. Approval must be bound to the exact immutable draft identity published; retain the regression requirement: approve A, create B, reject publication of B before any provider API call, then approve and publish B. No test was run and no code was changed.
 - **Review scope:** Source/configuration retrieval only. No build, automated test, runtime test, deployment inspection or production access was performed in this update.
+
+
+## Fresh audit evidence — 2026-12-19 08:24 IST
+
+### GRA-SEC-004 — publication does not bind approval to the exact draft
+
+- **Status:** OPEN.
+- **Confidence:** High for the inspected route logic.
+- **Evidence:** app/api/reviews.py lines 164–186 approve the latest draft and persist draft_id=latest.id. Lines 200–228 select the latest approval by review ID and action, then publish latest without checking approved.draft_id == latest.id. Fresh default-branch blob: fcf2afe30ff0333acac4a548ac6fd8603d44990a.
+- **Impact:** An approval associated with an older draft may authorize publication of a subsequently created draft for the same review.
+- **Remediation:** Require approval to match the exact draft/version being published; make approval consumption atomic and record draft identity in audit events. Preserve explicitly configured auto-publish behavior as a separately tested policy path.
+- **Verification:** Approve A, create B, attempt to publish B and assert rejection before Google API invocation; approve B and assert only B can publish; add concurrency and stale-approval tests.
+- **Residual risk:** Publishing integration and race behavior have not been runtime-tested in this audit.
