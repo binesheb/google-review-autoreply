@@ -295,3 +295,17 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - Fresh `app/api/reviews.py` blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a` shows approval records `draft_id=latest.id`, while publication retrieves the latest approval by review ID and action only; it does not compare `approved.draft_id` with `latest.id` before sending the reply to Google.
 - **Status:** exact-draft approval integrity remains OPEN. No publication call or application change was made.
 - **Verification:** approve draft A, create draft B, attempt publish B; reject before any Google API call. Then approve B and publish B. Include stale approval, concurrent draft and auto-publish-policy tests; record test output, reviewer and date.
+
+
+## Security reassessment — approval binding (2026-12-20)
+
+**Finding ID:** GRA-SEC-001  
+**Severity:** High  
+**Status:** OPEN — implementation and verification required  
+**Confidence:** High for the source-level control gap; exploitability in a live deployment NOT ASSESSED.  
+**Evidence:** `app/api/reviews.py` (blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`) records `draft_id=latest.id` when approving. In the publish handler, the latest draft is selected, but the approval query filters only by `review_id` and `action="approve"`; it does not require `Approval.draft_id == latest.id` before calling Google Business Profile `update_reply`.  
+**Impact / affected assets:** An approval for an earlier draft may authorize publication of a subsequently generated draft for the same review without approval of that exact content. This weakens the human-approval control for externally published business replies.  
+**Mapping:** CWE-862 (Missing Authorization); OWASP ASVS 5.0 access-control requirements, applied proportionately; NIST SSDF PW.8.  
+**Remediation:** Require a matching approval for the exact current draft ID, enforce draft immutability/version binding between approval and publish, and ensure auto-publish is a separately explicit policy path with its own eligibility checks.  
+**Verification:** approve draft A, create draft B, attempt to publish B and assert rejection before any Google API call; approve B and assert only B can publish; test concurrent draft creation and approval replay. Record test evidence, commit, reviewer and date before marking VERIFIED.  
+**Residual risk:** No live Google publishing test or runtime authorization test was performed. Existing approval behaviour remains OPEN.
