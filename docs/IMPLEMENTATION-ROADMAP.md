@@ -246,3 +246,11 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - The approval handler stores the latest draft ID in an Approval record. The publication handler queries the latest approval by review ID and action, but does not compare `approved.draft_id` with `latest.id` before calling the Google Business Profile API.
 - Required regression remains: approve draft A, create draft B, verify publishing B is rejected before any Google API request; then approve B and publish B only.
 - Static inspection only; no tests or Google API calls were executed. Keep the finding OPEN.
+
+
+## Security evidence recheck — 2026-12-19
+
+- **GRA-SEC-004 remains OPEN.** Fresh retrieval of `app/api/reviews.py` returned blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a`. The approve handler binds an Approval to `latest.id`, but publish selects the latest approval by review ID/action and does not require `approved.draft_id == latest.id` before calling Google.
+- **Impact:** approval of an earlier draft may authorize publication of a later, unreviewed draft for the same review.
+- **Required remediation:** bind the approval to the exact draft/version and reject stale approvals before any external API call; define explicit auto-publish policy separately and audit the exact draft identifier/content hash.
+- **Verification:** approve A, create B, attempt publish B; assert 403/409 and zero Google client calls. Then approve B and prove only B is sent. Add concurrency/stale-approval tests. Keep OPEN until automated tests pass and reviewer/date/commit are recorded.
