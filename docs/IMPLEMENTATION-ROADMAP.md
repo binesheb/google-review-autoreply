@@ -254,3 +254,10 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 - **Impact:** approval of an earlier draft may authorize publication of a later, unreviewed draft for the same review.
 - **Required remediation:** bind the approval to the exact draft/version and reject stale approvals before any external API call; define explicit auto-publish policy separately and audit the exact draft identifier/content hash.
 - **Verification:** approve A, create B, attempt publish B; assert 403/409 and zero Google client calls. Then approve B and prove only B is sent. Add concurrency/stale-approval tests. Keep OPEN until automated tests pass and reviewer/date/commit are recorded.
+
+## Evidence refresh — 2026-12-19 07:24 IST
+
+- **Status:** Existing finding remains OPEN; this is source-evidence refresh, not remediation or verification.
+- **Source:** `app/api/reviews.py`; blob SHA `fcf2afe30ff0333acac4a548ac6fd8603d44990a`.
+- Fresh default-branch retrieval rechecks the review approval/publication implementation. Approval must be bound to the exact immutable draft identity published; retain the regression requirement: approve A, create B, reject publication of B before any provider API call, then approve and publish B. No test was run and no code was changed.
+- **Review scope:** Source/configuration retrieval only. No build, automated test, runtime test, deployment inspection or production access was performed in this update.
