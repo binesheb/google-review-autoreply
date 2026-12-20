@@ -309,3 +309,11 @@ Use NIST SSDF SP 800-218 v1.1 as the SDLC baseline. For web/API components, sele
 **Remediation:** Require a matching approval for the exact current draft ID, enforce draft immutability/version binding between approval and publish, and ensure auto-publish is a separately explicit policy path with its own eligibility checks.  
 **Verification:** approve draft A, create draft B, attempt to publish B and assert rejection before any Google API call; approve B and assert only B can publish; test concurrent draft creation and approval replay. Record test evidence, commit, reviewer and date before marking VERIFIED.  
 **Residual risk:** No live Google publishing test or runtime authorization test was performed. Existing approval behaviour remains OPEN.
+
+## Fresh publication authorization recheck — 2026-12-20 06:24 IST
+
+- **GRA-SEC-001 — HIGH / OPEN / High confidence:** `app/api/reviews.py` current blob `fcf2afe30ff0333acac4a548ac6fd8603d44990a` was fetched directly. The approve handler stores draft_id=latest.id in an Approval. The publish handler selects the latest draft, then queries approval by review ID and action only; it does not require Approval.draft_id == latest.id before sending latest.response_text to Google Business Profile.
+- **Impact:** approval of an earlier draft may authorize publication of later changed content for the same review.
+- **Remediation:** require exact immutable draft ID and preferably content digest match at publication; invalidate stale approvals; perform the check atomically immediately before provider call; retain auto-publish as a separately explicit and tested policy path.
+- **Verification:** approve A, create B, attempt publish B and assert rejection before any Google API call; approve B and assert only B's exact content/digest is sent; add stale approval and concurrent edit/publish tests; record reviewer/date and test output before VERIFIED.
+- **Verification boundary:** source retrieval only; no tests or Google API calls were run. Finding remains OPEN; no finding is VERIFIED.
