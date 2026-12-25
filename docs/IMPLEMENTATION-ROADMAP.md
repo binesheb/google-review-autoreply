@@ -350,3 +350,10 @@ The following existing findings were rechecked against current default-branch so
 **Verification boundary:** source retrieval only; no tests, build, SCA, login abuse simulation, session replay, concurrency test or Google API call was performed. Reviewer: automated repository audit, 2026-12-20; human reviewer NOT RECORDED. No finding is VERIFIED.
 
 **Identifier reconciliation rule:** GRA-GOV-001 remains OPEN. Do not silently renumber the historical GRA-SEC-001 references. Use GRA-SEC-004 for the exact-draft approval issue in new work only after repository-wide issue/PR cross-reference review is complete.
+
+
+## Deployment lifecycle review — 2026-12-25
+
+DEPLOY-INSTALL-001: installer erased non-.env target files and regenerated configuration, while archive installs were incompatible with Git updater. Replace destructive copy with empty-directory Git clone; terminal prompts via /dev/tty, preserve existing installations by fail-closed refusal, validate port, literal password-hash interpolation. Git updater checks canonical origin and no longer force-resets local work. Legacy archive migration and Alembic/pre-Alembic schema/rollback are OPEN; require isolated backed-up migration with preserved project identity and configuration before production. Shell syntax passed; clean-server install, existing archive migration and db restore NOT VERIFIED.
+
+Status: FIXED—UNVERIFIED for runtime/code items until the acceptance tests pass; documentation changes and static checks only verified. Reviewer: automated maintenance. No production execution or destructive operations.

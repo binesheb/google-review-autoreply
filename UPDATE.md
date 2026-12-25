@@ -2,9 +2,11 @@
 
 This deployment is designed to be upgraded without replacing persistent PostgreSQL, Qdrant or Ollama data.
 
+Existing archive-only installations cannot use Git updates in place. Do not rerun the installer over them. Plan an explicit backed-up migration, retaining `.env`, local configuration, knowledge, Compose project identity, and all persistent volumes. New main-branch installations are Git checkouts; pinned detached installations require reviewed manual revision selection.
+
 ## Automatic update
 
-The repository includes `scripts/update.sh`. Automatic updates are restricted to `origin/main`; the script refuses local changes, non-`main` checkouts and diverged history, then performs a fast-forward-only update. It validates the Compose configuration, refreshes container images/build dependencies, and recreates the stack without touching persistent volumes. If deployment validation fails, it restores the previous repository revision and attempts to bring the known-good stack back.
+The repository includes `scripts/update.sh`. Automatic updates are restricted to `origin/main`; the script refuses local changes, non-`main` checkouts and diverged history, then performs a fast-forward-only update. It validates the Compose configuration, refreshes container images/build dependencies, and recreates the stack without touching persistent volumes. If deployment validation fails, it restores the previous repository revision if safe and attempts to bring the previous stack back. This is not a database rollback; a migration may require restoring a verified backup.
 
 For a managed deployment, install the included systemd units:
 

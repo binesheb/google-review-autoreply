@@ -32,13 +32,10 @@ It generates a random application secret and database password. The `.env` file 
 For automated infrastructure, values can be supplied as environment variables:
 
 ```bash
-APP_NAME="Review Intelligence Platform" \
-APP_PORT=8080 \
-APP_TIMEZONE=Asia/Kolkata \
-ADMIN_USERNAME=admin \
-AI_MODEL=qwen3:4b \
-NONINTERACTIVE=1 \
-curl -fsSL https://raw.githubusercontent.com/binesheb/google-review-autoreply/main/install.sh | sudo -E bash
+curl -fsSL https://raw.githubusercontent.com/binesheb/google-review-autoreply/main/install.sh | sudo -E env \
+  APP_NAME="Review Intelligence Platform" APP_PORT=8080 \
+  APP_TIMEZONE=Asia/Kolkata ADMIN_USERNAME=admin \
+  AI_MODEL=qwen3:4b NONINTERACTIVE=1 bash
 ```
 
 On first install, `ADMIN_PASSWORD` must be provided securely and is converted into a PBKDF2 password hash. Do not place passwords in shell history or public automation logs.
@@ -51,17 +48,17 @@ Docker volumes preserve:
 - Qdrant data
 - Ollama model data
 
-The installer preserves `.env` during upgrades.
+The first-install script refuses nonempty directories. Updates to a Git installation preserve `.env`; existing archive installations need a backed-up migration to a Git checkout.
 
 ## Upgrade
 
-Run the installer again or pull the repository and run:
+For a main-branch Git installation, use the guarded updater after reviewing changes and taking backups:
 
 ```bash
-review-platform up -d --build
+bash scripts/update.sh
 ```
 
-The application code is replaced while persistent volumes and `.env` remain.
+No install directory is deleted. Do not clone over an existing archive installation or assume an old image reverses data migrations.
 
 ## Service operations
 

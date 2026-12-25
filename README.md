@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/binesheb/google-review-autoreply/ma
 curl -fsSL https://raw.githubusercontent.com/binesheb/google-review-autoreply/main/install.sh | sudo env REVIEW_PLATFORM_REF=0123456789abcdef0123456789abcdef01234567 bash
 ```
 
-The installer downloads the selected branch or exact commit archive from GitHub. Prefer an exact commit SHA for production rollouts when reproducibility is more important than tracking a reviewed branch. Do not use an unreviewed moving branch for production upgrades.
+New installs clone the selected GitHub branch or check out the exact commit. The main-branch checkout supports the guarded updater. The installer refuses nonempty target directories; it is never a clean-reset command. Prefer an exact commit SHA for production rollouts when reproducibility is more important than tracking a reviewed branch. Do not use an unreviewed moving branch for production upgrades.
 
 ## Product Requirements
 
